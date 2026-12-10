@@ -1,0 +1,57 @@
+{
+  "seed": 0,
+  "nfolds": 5,
+  "device": "cuda",
+  "started": "2026-12-09T21:42:00",
+  "torch_version": "2.14.1+cu130",
+  "preprocessing": {
+    "normalize_mean": 0.5719215869903564,
+    "normalize_std": 0.16835126280784607,
+    "n_train": 4708,
+    "n_val": 524
+  },
+  "base_params": {
+    "arch": "resnet18",
+    "small_input": true,
+    "epochs": 15,
+    "batch_size": 128,
+    "lr": 0.001,
+    "weight_decay": 0.0005,
+    "optimizer": "adamw",
+    "class_weight": true,
+    "augment": true,
+    "label_smoothing": 0.0
+  },
+  "grid": [
+    {
+      "label": "lr=0.001",
+      "params": {
+        "arch": "resnet18",
+        "small_input": true,
+        "epochs": 15,
+        "batch_size": 128,
+        "lr": 0.001,
+        "weight_decay": 0.0005,
+        "optimizer": "adamw",
+        "class_weight": true,
+        "augment": true,
+        "label_smoothing": 0.0
+      }
+    },
+    {
+      "label": "lr=0.003",
+      "params": {
+        "arch": "resnet18",
+        "small_input": true,
+        "epochs": 15,
+        "batch_size": 128,
+        "lr": 0.003,
+        "weight_decay": 0.0005,
+        "optimizer": "adamw",
+        "class_weight": true,
+        "augment": true,
+        "label_smoothing": 0.0
+      }
+    }
+  ]
+}

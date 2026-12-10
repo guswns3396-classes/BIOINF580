@@ -1,0 +1,262 @@
+{
+  "seed": 0,
+  "nfolds": 5,
+  "device": "cuda",
+  "started": "2026-12-10T01:39:34",
+  "torch_version": "2.14.1+cu130",
+  "preprocessing": {
+    "normalize_mean": 0.5719215869903564,
+    "normalize_std": 0.16835126280784607,
+    "n_train": 4708,
+    "n_val": 524
+  },
+  "base_params": {
+    "arch": "resnet18",
+    "epochs": 15,
+    "batch_size": 128,
+    "lr": 0.001,
+    "weight_decay": 0.0005,
+    "optimizer": "adamw",
+    "class_weight": true,
+    "augment": true,
+    "label_smoothing": 0.0
+  },
+  "grid": [
+    {
+      "label": "simple_cnn, lr=0.001, epochs=15, class_weight=True",
+      "params": {
+        "arch": "simple_cnn",
+        "epochs": 15,
+        "batch_size": 128,
+        "lr": 0.001,
+        "weight_decay": 0.0005,
+        "optimizer": "adamw",
+        "class_weight": true,
+        "augment": true,
+        "label_smoothing": 0.0
+      }
+    },
+    {
+      "label": "simple_cnn, lr=0.001, epochs=15, class_weight=False",
+      "params": {
+        "arch": "simple_cnn",
+        "epochs": 15,
+        "batch_size": 128,
+        "lr": 0.001,
+        "weight_decay": 0.0005,
+        "optimizer": "adamw",
+        "class_weight": false,
+        "augment": true,
+        "label_smoothing": 0.0
+      }
+    },
+    {
+      "label": "simple_cnn, lr=0.001, epochs=30, class_weight=True",
+      "params": {
+        "arch": "simple_cnn",
+        "epochs": 30,
+        "batch_size": 128,
+        "lr": 0.001,
+        "weight_decay": 0.0005,
+        "optimizer": "adamw",
+        "class_weight": true,
+        "augment": true,
+        "label_smoothing": 0.0
+      }
+    },
+    {
+      "label": "simple_cnn, lr=0.001, epochs=30, class_weight=False",
+      "params": {
+        "arch": "simple_cnn",
+        "epochs": 30,
+        "batch_size": 128,
+        "lr": 0.001,
+        "weight_decay": 0.0005,
+        "optimizer": "adamw",
+        "class_weight": false,
+        "augment": true,
+        "label_smoothing": 0.0
+      }
+    },
+    {
+      "label": "simple_cnn, lr=0.003, epochs=15, class_weight=True",
+      "params": {
+        "arch": "simple_cnn",
+        "epochs": 15,
+        "batch_size": 128,
+        "lr": 0.003,
+        "weight_decay": 0.0005,
+        "optimizer": "adamw",
+        "class_weight": true,
+        "augment": true,
+        "label_smoothing": 0.0
+      }
+    },
+    {
+      "label": "simple_cnn, lr=0.003, epochs=15, class_weight=False",
+      "params": {
+        "arch": "simple_cnn",
+        "epochs": 15,
+        "batch_size": 128,
+        "lr": 0.003,
+        "weight_decay": 0.0005,
+        "optimizer": "adamw",
+        "class_weight": false,
+        "augment": true,
+        "label_smoothing": 0.0
+      }
+    },
+    {
+      "label": "simple_cnn, lr=0.003, epochs=30, class_weight=True",
+      "params": {
+        "arch": "simple_cnn",
+        "epochs": 30,
+        "batch_size": 128,
+        "lr": 0.003,
+        "weight_decay": 0.0005,
+        "optimizer": "adamw",
+        "class_weight": true,
+        "augment": true,
+        "label_smoothing": 0.0
+      }
+    },
+    {
+      "label": "simple_cnn, lr=0.003, epochs=30, class_weight=False",
+      "params": {
+        "arch": "simple_cnn",
+        "epochs": 30,
+        "batch_size": 128,
+        "lr": 0.003,
+        "weight_decay": 0.0005,
+        "optimizer": "adamw",
+        "class_weight": false,
+        "augment": true,
+        "label_smoothing": 0.0
+      }
+    },
+    {
+      "label": "resnet18, epochs=15, class_weight=True",
+      "params": {
+        "arch": "resnet18",
+        "epochs": 15,
+        "batch_size": 128,
+        "lr": 0.003,
+        "weight_decay": 0.0005,
+        "optimizer": "adamw",
+        "class_weight": true,
+        "augment": true,
+        "label_smoothing": 0.0,
+        "small_input": true
+      }
+    },
+    {
+      "label": "resnet18, epochs=15, class_weight=False",
+      "params": {
+        "arch": "resnet18",
+        "epochs": 15,
+        "batch_size": 128,
+        "lr": 0.003,
+        "weight_decay": 0.0005,
+        "optimizer": "adamw",
+        "class_weight": false,
+        "augment": true,
+        "label_smoothing": 0.0,
+        "small_input": true
+      }
+    },
+    {
+      "label": "resnet18, epochs=30, class_weight=True",
+      "params": {
+        "arch": "resnet18",
+        "epochs": 30,
+        "batch_size": 128,
+        "lr": 0.003,
+        "weight_decay": 0.0005,
+        "optimizer": "adamw",
+        "class_weight": true,
+        "augment": true,
+        "label_smoothing": 0.0,
+        "small_input": true
+      }
+    },
+    {
+      "label": "resnet18, epochs=30, class_weight=False",
+      "params": {
+        "arch": "resnet18",
+        "epochs": 30,
+        "batch_size": 128,
+        "lr": 0.003,
+        "weight_decay": 0.0005,
+        "optimizer": "adamw",
+        "class_weight": false,
+        "augment": true,
+        "label_smoothing": 0.0,
+        "small_input": true
+      }
+    },
+    {
+      "label": "efficientnet_b0, epochs=15, class_weight=True",
+      "params": {
+        "arch": "efficientnet_b0",
+        "epochs": 15,
+        "batch_size": 128,
+        "lr": 0.0005,
+        "weight_decay": 0.0005,
+        "optimizer": "adamw",
+        "class_weight": true,
+        "augment": true,
+        "label_smoothing": 0.0,
+        "pretrained": true,
+        "resize": 112
+      }
+    },
+    {
+      "label": "efficientnet_b0, epochs=15, class_weight=False",
+      "params": {
+        "arch": "efficientnet_b0",
+        "epochs": 15,
+        "batch_size": 128,
+        "lr": 0.0005,
+        "weight_decay": 0.0005,
+        "optimizer": "adamw",
+        "class_weight": false,
+        "augment": true,
+        "label_smoothing": 0.0,
+        "pretrained": true,
+        "resize": 112
+      }
+    },
+    {
+      "label": "efficientnet_b0, epochs=30, class_weight=True",
+      "params": {
+        "arch": "efficientnet_b0",
+        "epochs": 30,
+        "batch_size": 128,
+        "lr": 0.0005,
+        "weight_decay": 0.0005,
+        "optimizer": "adamw",
+        "class_weight": true,
+        "augment": true,
+        "label_smoothing": 0.0,
+        "pretrained": true,
+        "resize": 112
+      }
+    },
+    {
+      "label": "efficientnet_b0, epochs=30, class_weight=False",
+      "params": {
+        "arch": "efficientnet_b0",
+        "epochs": 30,
+        "batch_size": 128,
+        "lr": 0.0005,
+        "weight_decay": 0.0005,
+        "optimizer": "adamw",
+        "class_weight": false,
+        "augment": true,
+        "label_smoothing": 0.0,
+        "pretrained": true,
+        "resize": 112
+      }
+    }
+  ]
+}

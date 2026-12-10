@@ -1,0 +1,46 @@
+{
+  "selected_config": 1,
+  "selected_label": "lr=0.003",
+  "selected_params": {
+    "arch": "resnet18",
+    "small_input": true,
+    "epochs": 15,
+    "batch_size": 128,
+    "lr": 0.003,
+    "weight_decay": 0.0005,
+    "optimizer": "adamw",
+    "class_weight": true,
+    "augment": true,
+    "label_smoothing": 0.0
+  },
+  "cv_f1_mean": 0.9582666112036916,
+  "cv_f1_std": 0.005700145051747369,
+  "cv_fold_f1": [
+    0.9616519174041298,
+    0.9598811292719168,
+    0.9648093841642229,
+    0.9569093610698366,
+    0.9480812641083521
+  ],
+  "decision_threshold": 0.07,
+  "cv_f1_at_threshold_mean": 0.9794104409358761,
+  "cv_f1_at_threshold_std": 0.004691711433555835,
+  "all_configs": [
+    {
+      "label": "lr=0.001",
+      "cv_f1_mean": 0.9554685190191978,
+      "cv_f1_std": 0.006644474648215084,
+      "threshold": 0.08
+    },
+    {
+      "label": "lr=0.003",
+      "cv_f1_mean": 0.9582666112036916,
+      "cv_f1_std": 0.005700145051747369,
+      "threshold": 0.07
+    }
+  ],
+  "final_train_loss": 0.08892097344828977,
+  "final_train_acc": 0.9639756944444444,
+  "total_train_time_sec": 59.65201687812805,
+  "finished": "2026-12-09T21:51:48"
+}
