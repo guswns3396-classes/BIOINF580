@@ -7,3 +7,4 @@ wfdb
 scipy
 xgboost
 joblib
+torch

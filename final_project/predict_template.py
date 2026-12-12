@@ -11,12 +11,16 @@ Task 1 pipeline (identical at training and inference time; the notebook imports 
   3. detect_r_peaks    polarity-invariant energy-envelope QRS detector
   4. extract_features  RR-irregularity, atrial-activity (P-wave / f-wave), spectral and
                        fractal-dimension (Higuchi, Katz) features
-  5. model             logistic regression (baseline) or XGBoost
+  5. model             logistic regression (baseline) or XGBoost on the features
+Neural network path: preprocess_batch (steps 1-2, vectorized) -> ECGResNet (1D residual CNN)
+on the waveform itself. "ens" averages the XGBoost and CNN probabilities.
 """
 import json
 import os
 
 import numpy as np
+import torch
+import torch.nn as nn
 from scipy.signal import butter, find_peaks, sosfiltfilt, welch
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -50,6 +54,26 @@ def robust_scale(x, clip=20.0):
     if iqr < 1e-6:
         iqr = np.std(x) + 1e-6
     return np.clip((x - q50) / iqr, -clip, clip)
+
+
+def preprocess_batch(signals, clip=20.0):
+    """Vectorized clean_signal + robust_scale: (n, L) raw mV -> (n, L) float32.
+    Each row is still processed on its own (no statistics shared across records)."""
+    x = np.asarray(signals, dtype=np.float64).reshape(len(signals), -1).copy()
+    bad_rows = np.flatnonzero(~np.isfinite(x).all(axis=1))
+    for i in bad_rows:
+        bad = ~np.isfinite(x[i])
+        if bad.all():
+            x[i] = 0.0
+        else:
+            idx = np.arange(x.shape[1])
+            x[i, bad] = np.interp(idx[bad], idx[~bad], x[i, ~bad])
+    x = x - np.median(x, axis=1, keepdims=True)
+    x = sosfiltfilt(_SOS, x, axis=-1)
+    q25, q50, q75 = np.percentile(x, [25, 50, 75], axis=1, keepdims=True)
+    iqr = q75 - q25
+    iqr = np.where(iqr < 1e-6, x.std(axis=1, keepdims=True) + 1e-6, iqr)
+    return np.clip((x - q50) / iqr, -clip, clip).astype(np.float32)
 
 
 # ---------------------------------------------------------------------------
@@ -256,6 +280,54 @@ def extract_features_batch(signals):
 
 
 # ---------------------------------------------------------------------------
+# Neural network: 1D ResNet on the preprocessed waveform
+# ---------------------------------------------------------------------------
+class _ResBlock(nn.Module):
+    def __init__(self, c_in, c_out, stride, k=7, p_drop=0.1):
+        super().__init__()
+        self.body = nn.Sequential(
+            nn.Conv1d(c_in, c_out, k, stride=stride, padding=k // 2, bias=False),
+            nn.BatchNorm1d(c_out), nn.ReLU(inplace=True), nn.Dropout(p_drop),
+            nn.Conv1d(c_out, c_out, k, padding=k // 2, bias=False), nn.BatchNorm1d(c_out))
+        self.skip = (nn.Identity() if stride == 1 and c_in == c_out else
+                     nn.Sequential(nn.Conv1d(c_in, c_out, 1, stride=stride, bias=False),
+                                   nn.BatchNorm1d(c_out)))
+        self.act = nn.ReLU(inplace=True)
+
+    def forward(self, x):
+        return self.act(self.body(x) + self.skip(x))
+
+
+class ECGResNet(nn.Module):
+    """Input (n, 1, 1000) -> AFib logit (n, 1). Receptive field covers several beats, and
+    global average + max pooling make the output independent of where beats fall."""
+
+    def __init__(self, widths=(16, 32, 64, 64, 128), p_drop=0.3):
+        super().__init__()
+        self.stem = nn.Sequential(nn.Conv1d(1, widths[0], 11, stride=2, padding=5, bias=False),
+                                  nn.BatchNorm1d(widths[0]), nn.ReLU(inplace=True))
+        self.blocks = nn.Sequential(*[_ResBlock(a, b, stride=2)
+                                      for a, b in zip(widths[:-1], widths[1:])])
+        self.head = nn.Sequential(nn.Dropout(p_drop), nn.Linear(2 * widths[-1], 1))
+
+    def forward(self, x):
+        h = self.blocks(self.stem(x))
+        return self.head(torch.cat([h.mean(-1), h.amax(-1)], dim=1))
+
+
+def cnn_predict_proba(model, x_pre, batch_size=512):
+    """x_pre: preprocessed (n, L) array -> (n,) probabilities."""
+    device = next(model.parameters()).device
+    model.eval()
+    out = []
+    with torch.no_grad():
+        for i in range(0, len(x_pre), batch_size):
+            xb = torch.as_tensor(x_pre[i:i + batch_size], dtype=torch.float32)[:, None].to(device)
+            out.append(torch.sigmoid(model(xb)).squeeze(1).cpu().numpy())
+    return np.concatenate(out) if out else np.zeros(0, dtype=np.float32)
+
+
+# ---------------------------------------------------------------------------
 # 5. Models (weights saved by the notebook into weights/)
 # ---------------------------------------------------------------------------
 _MODELS = {}
@@ -271,6 +343,12 @@ def _load(name):
             m = xgb.XGBClassifier()
             m.load_model(os.path.join(WEIGHTS, "ecg_xgb.json"))
             _MODELS[name] = m
+        elif name == "cnn":
+            device = "cuda" if torch.cuda.is_available() else "cpu"
+            m = ECGResNet()
+            m.load_state_dict(torch.load(os.path.join(WEIGHTS, "ecg_cnn.pt"),
+                                         map_location=device, weights_only=True))
+            _MODELS[name] = m.to(device).eval()
     return _MODELS[name]
 
 
@@ -286,7 +364,19 @@ def predict_ecg_xgb(signals):
     return np.clip(np.nan_to_num(p, nan=0.0), 0, 1)
 
 
-ECG_PREDICTORS = {"lr": predict_ecg_lr, "xgb": predict_ecg_xgb}
+def predict_ecg_cnn(signals):
+    """1D ResNet on the band-passed, robust-scaled waveform. Returns (n,) AFib probabilities."""
+    p = cnn_predict_proba(_load("cnn"), preprocess_batch(signals))
+    return np.clip(np.nan_to_num(p, nan=0.0), 0, 1)
+
+
+def predict_ecg_ens(signals):
+    """Mean of XGBoost and CNN probabilities."""
+    return (predict_ecg_xgb(signals) + predict_ecg_cnn(signals)) / 2
+
+
+ECG_PREDICTORS = {"lr": predict_ecg_lr, "xgb": predict_ecg_xgb,
+                  "cnn": predict_ecg_cnn, "ens": predict_ecg_ens}
 
 # Final model and thresholds are chosen on fold 9 and written to weights/ecg_config.json
 # by the notebook. Defaults apply only before training.
