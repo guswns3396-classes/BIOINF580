@@ -1,0 +1,6 @@
+# Replace with the versions you used (run `pip freeze | grep -i -E "numpy|pandas|scikit-learn|torch|tensorflow|wfdb"`)
+numpy
+pandas
+scikit-learn
+matplotlib
+wfdb
