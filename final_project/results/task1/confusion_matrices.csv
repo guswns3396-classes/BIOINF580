@@ -1,0 +1,5 @@
+split,model,TN,FP,FN,TP
+valid,Logistic regression (baseline),1980,47,17,134
+valid,XGBoost + ResNet (mean),2014,13,20,131
+test,Logistic regression (baseline),1988,53,18,134
+test,XGBoost + ResNet (mean),2030,11,22,130

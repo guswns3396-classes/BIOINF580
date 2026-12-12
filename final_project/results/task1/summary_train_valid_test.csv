@@ -1,0 +1,11 @@
+split,model,AUROC,AUPRC,F1,Sensitivity,Specificity,PPV,Brier,Threshold
+train,Logistic regression (baseline),0.99,0.878,0.82,0.92,0.976,0.74,0.034,0.777
+train,XGBoost,0.999,0.987,0.962,0.994,0.995,0.933,0.01,0.825
+train,1D ResNet,0.999,0.978,0.955,0.988,0.994,0.923,0.011,0.891
+train,XGBoost + ResNet (mean),0.999,0.992,0.969,0.998,0.995,0.941,0.008,0.783
+valid,Logistic regression (baseline),0.989,0.876,0.807,0.887,0.977,0.74,0.035,0.777
+valid,XGBoost,0.992,0.919,0.853,0.848,0.99,0.859,0.02,0.825
+valid,1D ResNet,0.987,0.896,0.855,0.861,0.989,0.85,0.022,0.891
+valid,XGBoost + ResNet (mean),0.994,0.94,0.888,0.868,0.994,0.91,0.017,0.783
+test,Logistic regression (baseline),0.98,0.85,0.791,0.882,0.974,0.717,0.041,0.777
+test,XGBoost + ResNet (mean),0.987,0.917,0.887,0.855,0.995,0.922,0.016,0.783

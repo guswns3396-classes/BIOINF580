@@ -1,0 +1,6 @@
+,Logistic regression (baseline),XGBoost,1D ResNet,XGBoost + ResNet (mean)
+AUROC,0.989,0.992,0.987,0.994
+AUPRC,0.876,0.919,0.896,0.94
+F1 @ thr,0.807,0.853,0.855,0.888
+Brier,0.035,0.02,0.022,0.017
+Threshold,0.777,0.825,0.891,0.783
