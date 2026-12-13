@@ -139,12 +139,15 @@ def detect_r_peaks(x):
          larger one.
     Returns an empty array for a flat signal.
     """
+    # Steps 1-2: squared derivative, smoothed by a 120 ms moving average
     d = np.diff(x, prepend=x[0])
     env = np.convolve(d ** 2, np.ones(12) / 12, mode="same")
+    # Step 3: candidate beats = envelope peaks above 25% of its 99th percentile, >= 250 ms apart
     ref = np.percentile(env, 99)
     if ref <= 0:
         return np.array([], dtype=int)
     peaks, _ = find_peaks(env, height=0.25 * ref, distance=int(0.25 * FS))
+    # Step 4: move each detection to the largest |amplitude| within +-60 ms (the R peak itself)
     w = int(0.06 * FS)
     refined = []
     for p in peaks:
@@ -378,15 +381,19 @@ def _spectral_features(x):
       higuchi_fd        Higuchi fractal dimension of the whole signal
       katz_fd           Katz fractal dimension of the whole signal
     """
+    # Power spectral density (Welch, 2.56 s windows) and total power
     fr, p = welch(x, fs=FS, nperseg=256)
     tot = np.trapezoid(p, fr) + 1e-12
     f = {}
+    # Relative power in each band
     for lo, hi in [(0.5, 3), (3, 4), (4, 9), (9, 15), (15, 40)]:
         b = (fr >= lo) & (fr < hi)
         f[f"psd_{lo}_{hi}"] = float(np.trapezoid(p[b], fr[b]) / tot)
+    # Spectral entropy: treat the normalized PSD as a probability distribution
     pn = p / (p.sum() + 1e-12)
     pn = pn[pn > 0]
     f["spectral_entropy"] = float(-(pn * np.log2(pn)).sum() / np.log2(len(p)))
+    # Time-domain complexity measures
     f["zero_cross_rate"] = float(np.mean(np.diff(np.sign(x)) != 0))
     f["higuchi_fd"] = higuchi_fd(x)
     f["katz_fd"] = katz_fd(x)
@@ -396,6 +403,7 @@ def _spectral_features(x):
 def extract_features(signal):
     """Feature dict for one raw Lead I record (1000 samples, mV): clean -> scale -> R peaks
     -> RR, beat-morphology and spectral features (33 in total, ordered as FEATURE_NAMES)."""
+    # Preprocess, find beats, then compute the three feature groups
     x = robust_scale(clean_signal(signal))
     peaks = detect_r_peaks(x)
     return {**_rr_features(peaks), **_beat_features(x, peaks), **_spectral_features(x)}
@@ -413,6 +421,7 @@ def extract_features_batch(signals):
     About 2 ms per record on a CPU.
     """
     signals = np.asarray(signals, dtype=np.float32).reshape(len(signals), -1)
+    # One feature dict per record, then stack in FEATURE_NAMES column order
     rows = [extract_features(s) for s in signals]
     return np.array([[r[k] for k in FEATURE_NAMES] for r in rows], dtype=np.float32)
 
@@ -467,7 +476,9 @@ class ECGResNet(nn.Module):
         self.head = nn.Sequential(nn.Dropout(p_drop), nn.Linear(2 * widths[-1], 1))
 
     def forward(self, x):
+        # (n, 1, 1000) -> stem -> residual blocks -> (n, 128, 32)
         h = self.blocks(self.stem(x))   # (n, 128, 32)
+        # Pool over time (mean and max), concatenate -> (n, 256), then dropout + linear -> logit
         return self.head(torch.cat([h.mean(-1), h.amax(-1)], dim=1))
 
 
