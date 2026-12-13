@@ -1,0 +1,13 @@
+code,description,negatives,false_positives,FP_rate
+PACE,normal functioning artificial pacemaker,28,3,0.107
+PAC,atrial premature complex,40,1,0.025
+PVC,ventricular premature complex,88,2,0.023
+SR,sinus rhythm,1672,5,0.003
+STACH,sinus tachycardia,82,0,0.0
+SARRH,sinus arrhythmia,77,0,0.0
+SBRAD,sinus bradycardia,64,0,0.0
+SVARR,supraventricular arrhythmia,14,0,0.0
+BIGU,"bigeminal pattern (unknown origin, SV or Ventricular)",7,0,0.0
+SVTAC,supraventricular tachycardia,2,0,0.0
+PSVT,paroxysmal supraventricular tachycardia,2,0,0.0
+TRIGU,"trigeminal pattern (unknown origin, SV or Ventricular)",2,0,0.0
