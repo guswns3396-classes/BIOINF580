@@ -1,4 +1,4 @@
-"""Rename this file to predict.py and include it in your submission zip.
+"""predict.py: inference functions for the submission (renamed from predict_template.py).
 
 The grader imports this file, so it must work on its own: no internet, no files outside
 this folder, and no code that runs at import time except loading weights.
