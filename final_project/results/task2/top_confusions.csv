@@ -1,0 +1,25 @@
+true,predicted,count,fraction of true class
+nv,bkl,17,0.018
+mel,bkl,13,0.186
+nv,mel,13,0.014
+akiec,bkl,9,0.257
+mel,nv,7,0.1
+bkl,nv,6,0.057
+bkl,akiec,5,0.048
+nv,df,4,0.004
+bkl,mel,4,0.038
+nv,bcc,3,0.003
+mel,akiec,3,0.043
+bkl,bcc,3,0.029
+akiec,bcc,3,0.086
+akiec,mel,2,0.057
+bcc,mel,2,0.045
+bcc,nv,2,0.045
+mel,vasc,2,0.029
+bcc,bkl,1,0.023
+bcc,akiec,1,0.023
+akiec,df,1,0.029
+bcc,df,1,0.023
+bkl,df,1,0.01
+nv,vasc,1,0.001
+vasc,nv,1,0.059
