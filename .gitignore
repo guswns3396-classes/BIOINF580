@@ -5,3 +5,4 @@ ptbxl/
 *.npy
 # ...except files the submission needs (e.g. the ConvNeXt prediction cache)
 !final_project/weights/*.npz
+*.pt
