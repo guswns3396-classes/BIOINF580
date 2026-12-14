@@ -9,3 +9,4 @@ xgboost==3.2.0
 joblib==1.6.0
 torch==2.15.0
 torchvision==0.29.2
+awscli==1.46.3   # only for downloading PTB-XL in the notebook (aws s3 sync)

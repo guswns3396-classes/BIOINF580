@@ -56,6 +56,10 @@ WEIGHTS = os.path.join(HERE, "weights")   # all model files are loaded relative 
 
 FS = 100  # sampling rate of the input signals (Hz); 1000 samples = 10 s
 
+# Trapezoidal integration: np.trapezoid in NumPy >= 2.0, np.trapz in older versions
+# (same function, renamed), so predict.py also runs if the grader has NumPy 1.x
+_trapz = getattr(np, "trapezoid", None) or np.trapz
+
 # ---------------------------------------------------------------------------
 # 1-2. Preprocessing
 # ---------------------------------------------------------------------------
@@ -317,9 +321,9 @@ def _beat_features(x, peaks):
     for p, b in zip(peaks, beats):
         resid[p - pre:p + post] = b - tmpl
     fr, pr = welch(resid, fs=FS, nperseg=min(256, len(resid)))
-    tot = np.trapezoid(pr, fr) + 1e-12
+    tot = _trapz(pr, fr) + 1e-12
     band = (fr >= 4) & (fr <= 9)
-    f["resid_fwave_ratio"] = float(np.trapezoid(pr[band], fr[band]) / tot)
+    f["resid_fwave_ratio"] = float(_trapz(pr[band], fr[band]) / tot)
     f["resid_rel_power"] = float(np.var(resid) / (np.var(x) + 1e-12))
     # complexity of the atrial residual: fibrillatory waves are more irregular than an isoelectric baseline
     f["resid_higuchi_fd"] = higuchi_fd(resid)
@@ -394,12 +398,12 @@ def _spectral_features(x):
     """
     # Power spectral density (Welch, 2.56 s windows) and total power
     fr, p = welch(x, fs=FS, nperseg=256)
-    tot = np.trapezoid(p, fr) + 1e-12
+    tot = _trapz(p, fr) + 1e-12
     f = {}
     # Relative power in each band
     for lo, hi in [(0.5, 3), (3, 4), (4, 9), (9, 15), (15, 40)]:
         b = (fr >= lo) & (fr < hi)
-        f[f"psd_{lo}_{hi}"] = float(np.trapezoid(p[b], fr[b]) / tot)
+        f[f"psd_{lo}_{hi}"] = float(_trapz(p[b], fr[b]) / tot)
     # Spectral entropy: treat the normalized PSD as a probability distribution
     pn = p / (p.sum() + 1e-12)
     pn = pn[pn > 0]
