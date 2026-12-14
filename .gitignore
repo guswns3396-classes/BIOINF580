@@ -2,3 +2,4 @@
 __pycache__/
 ptbxl/
 *.npz
+*.npy
