@@ -1,0 +1,4 @@
+tta_views,valid_mean_AUROC,valid_macro_F1
+1,0.9859,0.7903
+4,0.9866,0.7984
+8,0.987,0.7804

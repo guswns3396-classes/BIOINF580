@@ -1,0 +1,1 @@
+{"best_run": "lr5e-05_sampler0.5_aug1_pre1_cc1_s224"}

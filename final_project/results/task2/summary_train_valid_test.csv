@@ -1,0 +1,7 @@
+split,model,mean OvR AUROC,macro-F1,balanced accuracy,accuracy,melanoma sensitivity,melanoma specificity
+"train (2,000-image subset)",Logistic regression (baseline),0.871,0.396,0.568,0.544,0.512,0.863
+"train (2,000-image subset)",ConvNeXt-Tiny (final),0.993,0.914,0.94,0.92,0.817,0.973
+valid,Logistic regression (baseline),0.912,0.424,0.617,0.665,0.545,0.917
+valid,ConvNeXt-Tiny (final),0.986,0.79,0.826,0.916,0.682,0.98
+test,Logistic regression (baseline),0.896,0.405,0.573,0.664,0.486,0.93
+test,ConvNeXt-Tiny (final),0.984,0.773,0.825,0.914,0.643,0.982

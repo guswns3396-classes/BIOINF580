@@ -1,0 +1,9 @@
+,val,val,test,test
+,Logistic regression (baseline),ConvNeXt-Tiny (final),Logistic regression (baseline),ConvNeXt-Tiny (final)
+Mean OvR AUROC,"0.912 [0.889, 0.933]","0.986 [0.980, 0.991]","0.896 [0.879, 0.912]","0.984 [0.976, 0.990]"
+Macro-F1,"0.424 [0.363, 0.473]","0.790 [0.716, 0.847]","0.405 [0.364, 0.443]","0.773 [0.715, 0.820]"
+Balanced accuracy,0.617,0.826,0.573,0.825
+Accuracy,0.665,0.916,0.664,0.914
+Majority-class accuracy,0.782,0.782,0.773,0.773
+Melanoma sensitivity,0.545,0.682,0.486,0.643
+Melanoma specificity,0.917,0.980,0.930,0.982

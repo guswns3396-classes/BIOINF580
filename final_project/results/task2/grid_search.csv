@@ -1,0 +1,10 @@
+run,lr,imbalance,power,best_epoch,epochs_run,valid_mean_AUROC,valid_macro_F1,valid_balanced_acc,valid_loss,minutes
+lr5e-05_sampler0.5_aug1_pre1_cc1_s224,0.0,sampler,0.5,9,14,0.9859,0.7903,0.8258,0.3068,11.4973
+lr0.0001_sampler0.5_aug1_pre1_cc1_s224,0.0001,sampler,0.5,8,13,0.9856,0.7852,0.8276,0.2868,10.655
+lr0.0002_sampler0.5_aug1_pre1_cc1_s224,0.0002,sampler,0.5,2,7,0.9826,0.7302,0.7598,0.3359,5.7329
+lr0.0002_loss0.5_aug1_pre1_cc1_s224,0.0002,loss,0.5,8,13,0.982,0.7789,0.7942,0.4909,10.6886
+lr5e-05_loss0.5_aug1_pre1_cc1_s224,0.0,loss,0.5,4,9,0.9811,0.7107,0.7755,0.5654,7.339
+lr0.0001_loss0.5_aug1_pre1_cc1_s224,0.0001,loss,0.5,2,7,0.9805,0.7008,0.7614,0.6291,5.7595
+lr5e-05_loss1_aug1_pre1_cc1_s224,0.0,loss,1.0,4,9,0.9739,0.5475,0.7365,1.2152,7.433
+lr0.0001_loss1_aug1_pre1_cc1_s224,0.0001,loss,1.0,2,7,0.9676,0.4349,0.7135,1.4808,5.7599
+lr0.0002_loss1_aug1_pre1_cc1_s224,0.0002,loss,1.0,2,7,0.9659,0.4879,0.7096,1.3984,5.7605

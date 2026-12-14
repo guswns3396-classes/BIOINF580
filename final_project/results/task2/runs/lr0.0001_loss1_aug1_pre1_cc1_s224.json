@@ -1,0 +1,27 @@
+{
+  "name": "lr0.0001_loss1_aug1_pre1_cc1_s224",
+  "cfg": {
+    "img_size": 224,
+    "epochs": 15,
+    "patience": 5,
+    "batch_size": 64,
+    "weight_decay": 0.05,
+    "warmup_epochs": 1,
+    "label_smoothing": 0.1,
+    "drop_path": 0.1,
+    "pretrained": true,
+    "augment": true,
+    "color_constancy": true,
+    "lr": 0.0001,
+    "imbalance": "loss",
+    "power": 1.0
+  },
+  "best_epoch": 2,
+  "epochs_run": 7,
+  "valid_mean_AUROC": 0.967582166089809,
+  "valid_macro_F1": 0.4349148802172689,
+  "valid_balanced_acc": 0.7135333463528951,
+  "valid_loss": 1.4808111066740228,
+  "minutes": 5.759888462225596,
+  "grid": true
+}

@@ -1,0 +1,23 @@
+{
+  "final_model": "convnext",
+  "run": "lr5e-05_sampler0.5_aug1_pre1_cc1_s224",
+  "img_size": 224,
+  "color_constancy": true,
+  "tta": 1,
+  "train_cfg": {
+    "img_size": 224,
+    "epochs": 15,
+    "patience": 5,
+    "batch_size": 64,
+    "weight_decay": 0.05,
+    "warmup_epochs": 1,
+    "label_smoothing": 0.1,
+    "drop_path": 0.1,
+    "pretrained": true,
+    "augment": true,
+    "color_constancy": true,
+    "lr": 5e-05,
+    "imbalance": "sampler",
+    "power": 0.5
+  }
+}

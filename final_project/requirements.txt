@@ -1,10 +1,11 @@
-# Replace with the versions you used (run `pip freeze | grep -i -E "numpy|pandas|scikit-learn|torch|tensorflow|wfdb"`)
-numpy
-pandas
-scikit-learn
-matplotlib
-wfdb
-scipy
-xgboost
-joblib
-torch
+# Versions used locally (conda env bioinf580, Python 3.11). ConvNeXt was trained on Google Colab.
+numpy==2.4.6
+pandas==3.0.6
+scikit-learn==1.9.1
+matplotlib==3.11.1
+wfdb==6.3.0
+scipy==1.17.1
+xgboost==3.2.0
+joblib==1.6.0
+torch==2.15.0
+torchvision==0.29.2

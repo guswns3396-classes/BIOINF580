@@ -1,0 +1,4 @@
+variant,valid_mean_AUROC,valid_macro_F1,valid_balanced_acc,best_epoch
+final (best grid setting),0.9859,0.7903,0.8258,9
+no_class_balancing,0.9864,0.7505,0.7527,7
+no_augmentation,0.9854,0.7707,0.7644,2

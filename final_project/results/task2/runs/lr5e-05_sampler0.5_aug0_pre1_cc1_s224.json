@@ -1,0 +1,27 @@
+{
+  "name": "lr5e-05_sampler0.5_aug0_pre1_cc1_s224",
+  "cfg": {
+    "img_size": 224,
+    "epochs": 15,
+    "patience": 5,
+    "batch_size": 64,
+    "weight_decay": 0.05,
+    "warmup_epochs": 1,
+    "label_smoothing": 0.1,
+    "drop_path": 0.1,
+    "pretrained": true,
+    "augment": false,
+    "color_constancy": true,
+    "lr": 5e-05,
+    "imbalance": "sampler",
+    "power": 0.5
+  },
+  "best_epoch": 2,
+  "epochs_run": 7,
+  "valid_mean_AUROC": 0.9853830920514144,
+  "valid_macro_F1": 0.7707429590051939,
+  "valid_balanced_acc": 0.7644489063568011,
+  "valid_loss": 0.31140987149791854,
+  "minutes": 5.527909819285075,
+  "grid": false
+}

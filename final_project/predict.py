@@ -31,6 +31,17 @@ Ensemble
 
 Which model predict_ecg uses, and the frozen decision threshold, are read from
 weights/ecg_config.json, which the notebook writes after comparing models on fold 9.
+
+Task 2: seven-class dermatoscopic image classification (DermaMNIST-C)
+=====================================================================
+  derm_preprocess      per image: Shades-of-Gray colour constancy -> resize -> ImageNet
+                       normalization (fixed constants, no statistics computed on the inputs)
+  derm_color_features  47 colour/texture features for the logistic-regression baseline
+  build_convnext       torchvision ConvNeXt-Tiny with a 7-way head, fine-tuned from ImageNet
+  derm_predict_proba   softmax averaged over flip/rotation views (test-time augmentation)
+
+The final model, resolution and number of TTA views are read from weights/derm_config.json,
+which the notebook writes after the grid search on the validation set.
 """
 import json
 import os
@@ -587,8 +598,214 @@ def predict_ecg(signals):
     return ECG_PREDICTORS[ECG_FINAL_MODEL](signals)
 
 
+# =====================================================================================
+# Task 2: seven-class classification of dermatoscopic images (DermaMNIST-C)
+# =====================================================================================
+# Pipeline (identical in training and at inference; every step uses only the image itself):
+#   uint8 RGB (n, H, W, 3) -> float [0, 1], (n, 3, H, W)
+#   -> Shades-of-Gray colour constancy (per image; removes the colour cast of the light source
+#      and camera, a major source of shift between dermoscopes and sites)
+#   -> resize to the model resolution (no-op at 224)
+#   -> normalize with the fixed ImageNet mean/std that the pretrained weights expect
+#      (constants from ImageNet, not statistics computed on our data or on the inputs)
+# Models: logistic regression on colour/texture features (baseline) and ConvNeXt-Tiny
+# (torchvision, ImageNet-1k pretrained, fine-tuned). Test-time augmentation (TTA) averages the
+# softmax over flips/rotations of each image; lesions have no canonical orientation.
+
+DERM_CLASSES = ["akiec", "bcc", "bkl", "df", "mel", "nv", "vasc"]
+IMAGENET_MEAN = (0.485, 0.456, 0.406)
+IMAGENET_STD = (0.229, 0.224, 0.225)
+
+
+def derm_to_tensor(images, device="cpu"):
+    """uint8 (n, H, W, 3) numpy array or tensor -> float32 tensor (n, 3, H, W) in [0, 1]."""
+    x = torch.as_tensor(np.asarray(images) if not torch.is_tensor(images) else images)
+    return x.to(device).permute(0, 3, 1, 2).float().div_(255.0)
+
+
+def shades_of_gray(x, p=6, eps=1e-6):
+    """Shades-of-Gray colour constancy (Finlayson & Trezzi 2004), applied to each image separately.
+
+    The illuminant colour is estimated per image and channel as the Minkowski p-norm mean
+    e_c = mean(x_c ** p) ** (1/p) (p=1 is gray-world, p=inf is max-RGB; p=6 is the usual choice
+    for dermoscopy). e is rescaled so a white illuminant gives (1, 1, 1), and each channel is
+    divided by its e_c. Overall brightness is roughly preserved; a colour cast is removed.
+
+    x: float tensor (n, 3, H, W) in [0, 1]. Returns a tensor of the same shape, clipped to [0, 1].
+    """
+    x = x.float()
+    e = x.clamp_min(0).pow(p).mean(dim=(2, 3), keepdim=True).pow(1.0 / p)   # (n, 3, 1, 1)
+    e = e / (e.norm(dim=1, keepdim=True) + eps) * np.sqrt(3.0)
+    return (x / (e + eps)).clamp_(0.0, 1.0)
+
+
+def derm_preprocess(x, size=224, color_constancy=True):
+    """float [0, 1] tensor (n, 3, H, W) -> network input (n, 3, size, size).
+
+    Colour constancy (optional, on by default) -> antialiased bilinear resize if needed ->
+    ImageNet normalization. Works on whatever device x is on.
+    """
+    if color_constancy:
+        x = shades_of_gray(x)
+    if x.shape[-1] != size or x.shape[-2] != size:
+        x = nn.functional.interpolate(x, size=(size, size), mode="bilinear",
+                                      align_corners=False, antialias=True)
+    mean = torch.tensor(IMAGENET_MEAN, device=x.device).view(1, 3, 1, 1)
+    std = torch.tensor(IMAGENET_STD, device=x.device).view(1, 3, 1, 1)
+    return (x - mean) / std
+
+
+# --- Baseline: logistic regression on handcrafted colour / texture features ---
+def derm_color_features(images, batch_size=256):
+    """Simple per-image features for the baseline. images: uint8 (n, H, W, 3) -> (n, 47) float32.
+
+    Computed on a 64 x 64 colour-constancy-corrected copy of each image:
+      - RGB and HSV channel means, SDs and 10/50/90th percentiles (30)
+      - 4-bin histogram of hue and of saturation (8)
+      - lesion/surround contrast: centre-crop mean minus border mean, per RGB channel (3)
+      - grayscale texture: mean and SD of the gradient magnitude, centre and whole image (4)
+      - fraction of dark pixels (gray < 0.3) and of near-white pixels (gray > 0.9) (2)
+    """
+    out = []
+    for i in range(0, len(images), batch_size):          # batches keep memory use small
+        # downsample to 64 x 64 (enough for colour statistics, and fast), then colour constancy
+        x = derm_to_tensor(images[i:i + batch_size])
+        x = nn.functional.interpolate(x, size=(64, 64), mode="bilinear", align_corners=False, antialias=True)
+        x = shades_of_gray(x)
+        n = x.shape[0]
+        # HSV from RGB (vectorized)
+        mx, _ = x.max(1); mn, _ = x.min(1); d = mx - mn
+        r, g, b = x[:, 0], x[:, 1], x[:, 2]
+        h = torch.where(mx == r, ((g - b) / (d + 1e-6)) % 6,
+                        torch.where(mx == g, (b - r) / (d + 1e-6) + 2, (r - g) / (d + 1e-6) + 4)) / 6
+        s = d / (mx + 1e-6)
+        # distribution statistics of R, G, B, H, S, V (V = max channel) over all pixels
+        chans = torch.stack([r, g, b, h, s, mx], 1).flatten(2)                 # (n, 6, 4096)
+        q = torch.quantile(chans, torch.tensor([0.1, 0.5, 0.9]), dim=2).permute(1, 2, 0)  # (n, 6, 3)
+        f = [chans.mean(2), chans.std(2), q.flatten(1)]
+        # 4-bin histograms of hue and saturation (fraction of pixels per bin)
+        f += [torch.stack([((h >= a) & (h < a + 0.25)).float().mean((1, 2)) for a in (0, .25, .5, .75)], 1),
+              torch.stack([((s >= a) & (s < a + 0.25 + 1e-6)).float().mean((1, 2)) for a in (0, .25, .5, .75)], 1)]
+        # lesions are usually centred: mean colour of the centre minus the outer 8-pixel ring
+        centre = x[:, :, 16:48, 16:48].mean((2, 3))
+        border = (x.sum((2, 3)) - x[:, :, 8:56, 8:56].sum((2, 3))) / (64 * 64 - 48 * 48)
+        f.append(centre - border)
+        # texture: gradient magnitude of the grayscale image (whole image and centre)
+        gray = x.mean(1, keepdim=True)
+        gx = gray[..., :, 1:] - gray[..., :, :-1]; gy = gray[..., 1:, :] - gray[..., :-1, :]
+        gm = (gx[..., :-1, :] ** 2 + gy[..., :, :-1] ** 2).sqrt().squeeze(1)   # (n, 63, 63)
+        gmc = gm[:, 16:47, 16:47]
+        f.append(torch.stack([gm.flatten(1).mean(1), gm.flatten(1).std(1),
+                              gmc.flatten(1).mean(1), gmc.flatten(1).std(1)], 1))
+        # dark (pigment) and near-white (glare, scale) pixel fractions
+        f.append(torch.stack([(gray < 0.3).float().flatten(1).mean(1), (gray > 0.9).float().flatten(1).mean(1)], 1))
+        out.append(torch.cat([t.reshape(n, -1) for t in f], 1).numpy())   # (n, 47) for this batch
+    return np.concatenate(out).astype(np.float32) if out else np.zeros((0, 47), np.float32)
+
+
+# --- ConvNeXt-Tiny ---
+def build_convnext(num_classes=7, pretrained=False, drop_path=0.1):
+    """torchvision ConvNeXt-Tiny (Liu et al. 2022) with a new num_classes-way linear head.
+
+    pretrained=True downloads the ImageNet-1k weights (training only, in the notebook).
+    predict.py always builds it with pretrained=False and loads our fine-tuned state_dict, so
+    inference needs no internet. drop_path = stochastic depth rate (regularization, training only).
+    """
+    from torchvision.models import convnext_tiny, ConvNeXt_Tiny_Weights
+    m = convnext_tiny(weights=ConvNeXt_Tiny_Weights.IMAGENET1K_V1 if pretrained else None,
+                      stochastic_depth_prob=drop_path)
+    m.classifier[2] = nn.Linear(m.classifier[2].in_features, num_classes)
+    return m
+
+
+# The 8 symmetries of the square (dihedral group D4). TTA with n views uses the first n.
+# Order: identity, horizontal flip, vertical flip, rotations by 90/180/270, the two diagonal flips.
+D4 = [lambda t: t,
+      lambda t: t.flip(3),
+      lambda t: t.flip(2),
+      lambda t: t.rot90(1, (2, 3)),
+      lambda t: t.rot90(2, (2, 3)),
+      lambda t: t.rot90(3, (2, 3)),
+      lambda t: t.transpose(2, 3),
+      lambda t: t.rot90(2, (2, 3)).transpose(2, 3)]
+
+
+def derm_predict_proba(model, images, size=224, color_constancy=True, tta=1, batch_size=64):
+    """uint8 images (n, H, W, 3) -> (n, 7) softmax probabilities, float64, rows summing to 1.
+
+    Each batch is preprocessed with derm_preprocess, and the softmax is averaged over the first
+    `tta` views in D4. Eval mode (no dropout / stochastic depth); each image is predicted
+    independently. Uses whatever device the model is on.
+    """
+    device = next(model.parameters()).device
+    model.eval()
+    out = []
+    with torch.no_grad():
+        for i in range(0, len(images), batch_size):
+            x = derm_preprocess(derm_to_tensor(images[i:i + batch_size], device), size, color_constancy)
+            # average the softmax over the TTA views (flipped / rotated copies of the batch)
+            p = sum(torch.softmax(model(f(x).contiguous(memory_format=torch.channels_last)).float(), 1)
+                    for f in D4[:tta]) / tta
+            out.append(p.double().cpu().numpy())
+    p = np.concatenate(out) if out else np.zeros((0, len(DERM_CLASSES)))
+    return p / p.sum(1, keepdims=True)   # renormalize in float64 so rows sum to 1 exactly
+
+
+# Settings of the final model, written by the notebook after the grid search on validation:
+#   {"final_model": "convnext", "img_size": 224, "color_constancy": true, "tta": 1, ...}
+_derm_cfg_path = os.path.join(WEIGHTS, "derm_config.json")
+DERM_CONFIG = json.load(open(_derm_cfg_path)) if os.path.exists(_derm_cfg_path) else {}
+DERM_FINAL_MODEL = DERM_CONFIG.get("final_model", "convnext")
+
+
+def _load_derm(name):
+    """Return the saved Task 2 model `name` ("derm_lr" or "derm_convnext"), loading it on first use.
+
+    Files in weights/:
+      derm_lr.joblib     sklearn Pipeline: StandardScaler -> LogisticRegression (baseline)
+      derm_convnext.pt   ConvNeXt-Tiny state_dict (weights_only=True); GPU if available, else CPU
+    """
+    if name not in _MODELS:
+        if name == "derm_lr":
+            import joblib
+            _MODELS[name] = joblib.load(os.path.join(WEIGHTS, "derm_lr.joblib"))
+        elif name == "derm_convnext":
+            device = "cuda" if torch.cuda.is_available() else "cpu"
+            m = build_convnext(len(DERM_CLASSES), pretrained=False)
+            m.load_state_dict(torch.load(os.path.join(WEIGHTS, "derm_convnext.pt"),
+                                         map_location=device, weights_only=True))
+            _MODELS[name] = m.to(device).to(memory_format=torch.channels_last).eval()
+    return _MODELS[name]
+
+
+def _safe_proba(p):
+    """Replace non-finite rows by the uniform distribution and renormalize rows to sum to 1."""
+    p = np.asarray(p, dtype=np.float64)
+    bad = ~np.isfinite(p).all(1)
+    p[bad] = 1.0 / p.shape[1]
+    p = np.clip(p, 0, None)
+    return p / p.sum(1, keepdims=True)
+
+
+def predict_derm_lr(images):
+    """Baseline: logistic regression on colour/texture features. Returns (n, 7) probabilities."""
+    return _safe_proba(_load_derm("derm_lr").predict_proba(derm_color_features(images)))
+
+
+def predict_derm_convnext(images):
+    """Fine-tuned ConvNeXt-Tiny with the TTA and preprocessing in derm_config.json. Returns (n, 7)."""
+    return _safe_proba(derm_predict_proba(_load_derm("derm_convnext"), images,
+                                          size=DERM_CONFIG.get("img_size", 224),
+                                          color_constancy=DERM_CONFIG.get("color_constancy", True),
+                                          tta=DERM_CONFIG.get("tta", 1)))
+
+
+DERM_PREDICTORS = {"lr": predict_derm_lr, "convnext": predict_derm_convnext}
+
+
 def predict_derm(images):
     """images: uint8 array (n, 224, 224, 3), RGB.
-    Returns an array (n, 7) of class probabilities in label order 0 to 6; each row sums to 1."""
-    #   model = load_model(os.path.join(HERE, "weights", "derm_model.pt"))
-    raise NotImplementedError
+    Returns an array (n, 7) of class probabilities in label order 0 to 6; each row sums to 1.
+
+    Dispatches to the model named in weights/derm_config.json (DERM_FINAL_MODEL)."""
+    return DERM_PREDICTORS[DERM_FINAL_MODEL](images)
